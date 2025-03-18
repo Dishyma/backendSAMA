@@ -11,6 +11,8 @@ class Settings(BaseSettings):
     SECRET_KEY: str = Field(default=secrets.token_urlsafe(32))
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24 * 8  # 8 days
 
+    ALGORITHM: str = "HS256"
+
     # Database
     POSTGRES_SERVER: str = Field(default="db")
     POSTGRES_USER: str = Field(default="postgres")
