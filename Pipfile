@@ -4,18 +4,24 @@ verify_ssl = true
 name = "pypi"
 
 [packages]
-sqlalchemy = "*"
 fastapi = {extras = ["standard"], version = "*"}
+sqlalchemy = "*"
 passlib = "*"
-email-validator = "*"
-pydantic-settings = "*"
+bcrypt = "*"
+python-jose = "*"
 pydantic = "*"
 python-dotenv = "*"
+email-validator = "*"
 psycopg2-binary = "*"
-python-jose = "*"
-bcrypt = "*"
+pydantic-settings = "*"
+fastapi-mail = "*"
+requests = "*"
+firebase-admin = "*"
+python-multipart = "*"
+pytest = "*"
 
 [dev-packages]
 
 [requires]
 python_version = "3.13"
+python_full_version = "3.13.2"

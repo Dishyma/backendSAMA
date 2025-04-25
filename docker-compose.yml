@@ -3,8 +3,10 @@ services:
     build: .
     ports:
       - "8000:8000"
+    env_file:
+      - .env
     environment:
-      - DATABASE_URL=postgresql://postgres:postgres@db:5432/quieroaprender
+      - DATABASE_URL=postgresql://postgres:password@db:5432/justdoit
       - SECRET_KEY=your-secret-key-change-in-production
       - ENVIRONMENT=development
     depends_on:
@@ -21,7 +23,7 @@ services:
     environment:
       - POSTGRES_USER=postgres
       - POSTGRES_PASSWORD=password
-      - POSTGRES_DB=quieroaprender
+      - POSTGRES_DB=justdoit
     ports:
       - "5432:5432"
     healthcheck:
