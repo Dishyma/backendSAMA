@@ -1,0 +1,27 @@
+[[source]]
+url = "https://pypi.org/simple"
+verify_ssl = true
+name = "pypi"
+
+[packages]
+fastapi = {extras = ["standard"], version = "*"}
+sqlalchemy = "*"
+passlib = "*"
+bcrypt = "*"
+python-jose = "*"
+pydantic = "*"
+python-dotenv = "*"
+email-validator = "*"
+psycopg2-binary = "*"
+pydantic-settings = "*"
+fastapi-mail = "*"
+requests = "*"
+firebase-admin = "*"
+python-multipart = "*"
+pytest = "*"
+
+[dev-packages]
+
+[requires]
+python_version = "3.13"
+python_full_version = "3.13.2"
