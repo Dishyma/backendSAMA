@@ -63,5 +63,10 @@ class AuthService:
         db.commit()
         db.refresh(user)
         return user
+        
+    @staticmethod
+    def verify_password(current_password: str, hashed_password: str) -> bool:
+        """Verifica si la contraseña actual es correcta"""
+        return verify_password(current_password, hashed_password)
 
 auth_service = AuthService()

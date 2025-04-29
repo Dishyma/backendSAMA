@@ -34,3 +34,11 @@ class CityModel(BaseModel):
     country_code: str
     latitude: Optional[float] = None
     longitude: Optional[float] = None
+
+
+class GeocodingResult(BaseModel):
+    """Modelo para el resultado de la geocodificación de una dirección"""
+    address: str
+    latitude: float
+    longitude: float
+    place_id: Optional[str] = None

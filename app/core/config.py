@@ -1,7 +1,8 @@
 import secrets
+import os
 from typing import Optional, Dict, Any
 
-from pydantic import PostgresDsn, validator, EmailStr
+from pydantic import PostgresDsn, validator, EmailStr, Field
 from pydantic_settings import BaseSettings
 
 
@@ -43,6 +44,13 @@ class Settings(BaseSettings):
     FIREBASE_CREDENTIALS_PATH: Optional[str] = None
     FIREBASE_CREDENTIALS: Optional[str] = None
     FIREBASE_STORAGE_BUCKET: Optional[str] = None
+    
+    # Google Maps API settings
+    GOOGLE_MAPS_API_KEY: Optional[str] = None
+    
+    # Google Calendar API settings
+    GOOGLE_CALENDAR_CREDENTIALS_FILE: Optional[str] = None
+    GOOGLE_CALENDAR_ID: Optional[str] = None
     
     class Config:
         env_file = ".env"

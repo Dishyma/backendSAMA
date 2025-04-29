@@ -2,10 +2,11 @@ from typing import Any, List
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
+from app.services.role import role_service
+from app.services.users import user_service
 from app.core.decorators import get_db, get_current_user, get_current_active_user, get_current_admin_user, all_users, admin_required
 from app.models.user import User as UserModel
 from app.schemas.user import User, Role
-from app.services.role import role_service
 
 router = APIRouter()
 
@@ -26,7 +27,22 @@ def get_my_roles(
     """
     Obtiene los roles del usuario autenticado.
     """
-    return [role.model_dump() for role in current_user.roles]
+    # Convertir los objetos Role a diccionarios compatibles con el schema
+    result = []
+    for role in current_user.roles:
+        # Intentar diferentes métodos de serialización para máxima compatibilidad
+        if hasattr(role, 'model_dump') and callable(role.model_dump):
+            result.append(role.model_dump())
+        elif hasattr(role, 'dict') and callable(role.dict):
+            result.append(role.dict())
+        else:
+            # Fallback manual para objetos que no tienen métodos de serialización
+            result.append({
+                "id": role.id,
+                "name": role.name,
+                "description": getattr(role, 'description', None)
+            })
+    return result
 
 @router.post("/users/{user_id}/roles/{role_name}", response_model=User)
 def add_role_to_user(
@@ -92,7 +108,7 @@ def remove_role_from_user(
 def add_role_to_me(
     role_name: str,
     db: Session = Depends(get_db),
-    current_user: UserModel = Depends(get_current_active_user),
+    current_user: UserModel = Depends(get_current_user),
 ) -> Any:
     """
     Permite a un usuario agregar el rol de profesor o estudiante a sí mismo.
@@ -100,6 +116,12 @@ def add_role_to_me(
     - Cualquier usuario puede agregarse el rol de profesor
     - No se permite agregar otros roles (como admin)
     """
+    # Verificar si el usuario está activo
+    if not current_user.is_active:
+        raise HTTPException(
+            status_code=400,
+            detail="El usuario debe estar activo para modificar sus roles",
+        )
         
     # Solo permitir agregar roles de profesor o estudiante
     if role_name not in ["teacher", "student"]:

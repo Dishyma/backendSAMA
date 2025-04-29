@@ -51,3 +51,5 @@ Thumbs.db
 .env
 
 firebase-credentials.json
+
+credenciales-google-calendar.json
