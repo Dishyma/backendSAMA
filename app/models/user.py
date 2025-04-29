@@ -47,5 +47,5 @@ class User(Base):
     
     # Relationships
     roles = relationship("Role", secondary=user_roles, back_populates="users")
-    #classes = relationship("Class", back_populates="teacher")
-    #bookings = relationship("Booking", back_populates="student")
+    classes = relationship("Class", back_populates="teacher")
+    bookings = relationship("Booking", back_populates="student")

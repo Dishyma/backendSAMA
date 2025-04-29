@@ -1,10 +1,10 @@
-from typing import Any, List
+from typing import Any, List, Union
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File
 from sqlalchemy.orm import Session
 
 from app.core.decorators import get_db, get_current_user, get_current_active_user, get_current_admin_user, get_current_admin_or_teacher_user, check_user_permission
 from app.services.users import user_service
-from app.schemas.user import User, UserCreate, UserUpdate
+from app.schemas.user import User, UserCreate, UserUpdate, UserPublicInfo
 from app.models.user import UserRole
 from app.core.firebase import upload_file_to_firebase
 
@@ -100,7 +100,7 @@ async def upload_profile_picture(
             detail=f"Error al subir la imagen: {str(e)}"
         )
 
-@router.get("", response_model=List[User])
+@router.get("", response_model=List[UserPublicInfo])
 def read_users(
     db: Session = Depends(get_db),
     skip: int = 0,
@@ -111,7 +111,7 @@ def read_users(
     users = user_service.get_users(db, skip=skip, limit=limit)
     return users
 
-@router.get("/students", response_model=List[User])
+@router.get("/students", response_model=List[UserPublicInfo])
 def read_students(
     db: Session = Depends(get_db),
     skip: int = 0,
@@ -139,7 +139,7 @@ def create_user(
     user = user_service.create_user(db, user_in)
     return user
 
-@router.get("/{user_id}", response_model=User)
+@router.get("/{user_id}", response_model=Union[User, UserPublicInfo])
 @check_user_permission()
 def read_user(
     user_id: int,
@@ -147,9 +147,10 @@ def read_user(
     current_user: User = Depends(get_current_user),
 ) -> Any:
     """Obtiene un usuario por ID.
-    - Los administradores pueden ver cualquier usuario
+    - Los administradores pueden ver cualquier usuario con todos sus datos
     - Los profesores pueden ver a sus estudiantes y a sí mismos
-    - Los usuarios normales solo pueden verse a sí mismos
+    - Los usuarios normales solo pueden verse a sí mismos con datos completos
+    - Para otros usuarios, solo se muestra información pública
     """
     # Si el usuario está tratando de ver su propio perfil, redirigir a /me
     if str(current_user.id) == str(user_id):
@@ -161,6 +162,15 @@ def read_user(
             status_code=404,
             detail="Usuario no encontrado",
         )
+    
+    # Determinar si el usuario actual tiene permiso para ver todos los datos
+    from app.core.security import has_role
+    has_admin_role = has_role(current_user, "admin")
+    
+    # Si no es administrador, devolver solo información pública
+    if not has_admin_role:
+        return UserPublicInfo.from_orm(user)
+    
     return user
 
 @router.put("/{user_id}", response_model=User)
@@ -215,7 +225,7 @@ def deactivate_me(
     """
         
     # Si es admin, no permitir desactivar su cuenta
-    if current_user.role == UserRole.ADMIN:
+    if UserRole.ADMIN in current_user.roles:
         raise HTTPException(
             status_code=400,
             detail="Los administradores no pueden desactivar su propia cuenta",

@@ -102,6 +102,25 @@ class User(UserInDBBase):
     pass
 
 
+# Schema for public user information (used in general listings)
+class UserPublicInfo(BaseModel):
+    id: int
+    first_name: str
+    last_name: str
+    bio: Optional[str] = None
+    profile_picture: Optional[str] = None
+    country_name: Optional[str] = None
+    city_name: Optional[str] = None
+    
+    class Config:
+        from_attributes = True
+
+
+# Schema for public teacher information (used in class listings)
+class TeacherPublicInfo(UserPublicInfo):
+    pass
+
+
 # Schema for storing user in DB (with password)
 class UserInDB(UserInDBBase):
     hashed_password: str

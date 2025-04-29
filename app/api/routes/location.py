@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 
 from app.core.decorators import get_db, get_current_user
 from app.services.location import location_service
-from app.schemas.location import CountryModel, StateModel, CityModel
+from app.schemas.location import CountryModel, StateModel, CityModel, GeocodingResult
 from app.models.user import User
 
 router = APIRouter()
@@ -172,6 +172,26 @@ def get_cities_by_state_id(state_id: int, db: Session = Depends(get_db), current
     """
     try:
         return location_service.get_cities_by_state_id(db, state_id)
+    except HTTPException as e:
+        raise e
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.get("/geocode", response_model=GeocodingResult)
+def geocode_address(
+    address: str = Query(..., title="Dirección a geocodificar"),
+    current_user: User = Depends(get_current_user),
+):
+    """
+    Convierte una dirección en coordenadas geográficas (latitud y longitud).
+    Este endpoint debe usarse antes de crear o actualizar clases para obtener las coordenadas.
+    """
+    try:
+        result = location_service.geocode_address(address)
+        if not result:
+            raise HTTPException(status_code=404, detail="No se pudo geocodificar la dirección")
+        return result
     except HTTPException as e:
         raise e
     except Exception as e:

@@ -12,7 +12,7 @@ WORKDIR /app
 RUN pip install --no-cache-dir pipenv
 
 # Copy Pipfile, Pipfile.lock, .env and Firebase credentials
-COPY Pipfile Pipfile.lock .env firebase-credentials.json ./
+COPY Pipfile Pipfile.lock .env firebase-credentials.json credenciales-google-calendar.json ./
 
 # Install dependencies
 RUN pipenv install --system --deploy

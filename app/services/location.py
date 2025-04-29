@@ -2,13 +2,17 @@ from typing import List, Optional
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
-from app.schemas.location import CountryModel, StateModel, CityModel
+from app.schemas.location import CountryModel, StateModel, CityModel, GeocodingResult
 from app.models.location import Country, State, City
 from app.repositories.location import location_repository
+from app.services.google_maps_service import GoogleMapsService
 
 
 class LocationService:
     """Servicio para interactuar con los datos de ubicación"""
+    
+    def __init__(self):
+        self.maps_service = GoogleMapsService()
     
     def get_all_countries(self, db: Session) -> List[CountryModel]:
         """Obtiene todos los países"""
@@ -157,6 +161,13 @@ class LocationService:
             latitude=city.latitude,
             longitude=city.longitude
         )
+    
+    def geocode_address(self, address: str) -> Optional[GeocodingResult]:
+        """Geocodifica una dirección para obtener sus coordenadas"""
+        location_data = self.maps_service.geocode_address(address)
+        if location_data:
+            return GeocodingResult(**location_data)
+        return None
 
 
 location_service = LocationService()
