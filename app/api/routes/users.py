@@ -14,7 +14,13 @@ router = APIRouter()
 def read_user_me(
     current_user: User = Depends(get_current_user),
 ) -> Any:
-    """Get current user."""
+    """
+    Get current authenticated user.
+    
+    Returns the complete profile information for the currently authenticated user.
+    Requires authentication.
+    User must be active.
+    """
     # Verificar que el usuario esté activo
     if not current_user.is_active:
         raise HTTPException(status_code=400, detail="Inactive user")
@@ -24,8 +30,15 @@ def read_user_me(
 def check_profile_status(
     current_user: User = Depends(get_current_user),
 ) -> Any:
-    """Verifica si el perfil del usuario está completo.
-    Solo el usuario activo puede verificar el estado de su propio perfil.
+    """
+    Check if the user's profile is complete.
+    
+    Returns:
+    - profile_completed: boolean indicating if all required fields are filled
+    - missing_fields: list of fields that need to be completed
+    
+    Requires authentication.
+    Only active users can check their profile status.
     """
         
     # Asegurarse de que el estado de completitud esté actualizado
@@ -54,8 +67,12 @@ def update_user_me(
     user_in: UserUpdate,
     current_user: User = Depends(get_current_user),
 ) -> Any:
-    """Actualiza el perfil del usuario actual.
-    Solo el usuario activo puede actualizar su propio perfil.
+    """
+    Update current user's profile.
+    
+    Allows users to update their own profile information.
+    Requires authentication.
+    Only active users can update their profile.
     """
         
     user = user_service.update_user(db, db_obj=current_user, obj_in=user_in)
@@ -68,8 +85,14 @@ async def upload_profile_picture(
     file: UploadFile = File(...),
     current_user: User = Depends(get_current_active_user),
 ) -> Any:
-    """Sube una imagen de perfil para el usuario actual.
-    La imagen se almacena en Firebase Storage y la URL se guarda en la base de datos.
+    """
+    Upload profile picture for current user.
+    
+    Accepts image files (JPEG, PNG, etc.).
+    The image is stored in Firebase Storage and the URL is saved in the database.
+    
+    Requires authentication.
+    User must be active.
     """
     
     # Verificar que el archivo sea una imagen
@@ -107,7 +130,12 @@ def read_users(
     limit: int = 100,
     current_user: User = Depends(get_current_admin_user),
 ) -> Any:
-    """Retrieve users."""
+    """
+    Get all users in the system.
+    
+    Returns a paginated list of users with their public information.
+    Requires admin role authentication.
+    """
     users = user_service.get_users(db, skip=skip, limit=limit)
     return users
 
@@ -118,7 +146,12 @@ def read_students(
     limit: int = 100,
     current_user: User = Depends(get_current_admin_or_teacher_user),
 ) -> Any:
-    """Retrieve students. Only accessible by teachers and admins."""
+    """
+    Get all students in the system.
+    
+    Returns a paginated list of users with student role.
+    Requires teacher or admin role authentication.
+    """
     users = user_service.get_users(db, skip=skip, limit=limit, role=UserRole.STUDENT)
     return users
 
@@ -129,7 +162,12 @@ def create_user(
     user_in: UserCreate,
     current_user: User = Depends(get_current_admin_user)
 ) -> Any:
-    """Create new user. Only for admins."""
+    """
+    Create a new user.
+    
+    Creates a new user account with specified information.
+    Requires admin role authentication.
+    """
     user = user_service.get_user_by_email(db, email=user_in.email)
     if user:
         raise HTTPException(
@@ -146,11 +184,16 @@ def read_user(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> Any:
-    """Obtiene un usuario por ID.
-    - Los administradores pueden ver cualquier usuario con todos sus datos
-    - Los profesores pueden ver a sus estudiantes y a sí mismos
-    - Los usuarios normales solo pueden verse a sí mismos con datos completos
-    - Para otros usuarios, solo se muestra información pública
+    """
+    Get user by ID.
+    
+    Returns user information based on access level:
+    - Admins can view complete data for any user
+    - Teachers can view their students and themselves
+    - Regular users can only view their own complete data
+    - For other users, only public information is shown
+    
+    Requires authentication.
     """
     # Si el usuario está tratando de ver su propio perfil, redirigir a /me
     if str(current_user.id) == str(user_id):
@@ -181,8 +224,13 @@ def update_user(
     user_in: UserUpdate,
     current_user: User = Depends(get_current_admin_user),
 ) -> Any:
-    """Actualiza un usuario. Solo para administradores.
-    Los usuarios normales deben usar el endpoint /me para actualizar su propio perfil.
+    """
+    Update user by ID.
+    
+    Updates user information for the specified user ID.
+    Regular users should use /me endpoint to update their own profile.
+    
+    Requires admin role authentication.
     """
     # Si el administrador está tratando de actualizar su propio perfil, redirigir a /me
     if str(current_user.id) == str(user_id):
@@ -204,7 +252,12 @@ def delete_user(
     user_id: int,
     current_user: User = Depends(get_current_admin_user),
 ) -> Any:
-    """Delete user. Only for admins."""
+    """
+    Delete user by ID.
+    
+    Permanently deletes the specified user from the system.
+    Requires admin role authentication.
+    """
     user = user_service.get_user(db, user_id=user_id)
     if not user:
         raise HTTPException(
@@ -220,8 +273,13 @@ def deactivate_me(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> Any:
-    """Desactiva la cuenta del usuario actual.
-    Los administradores no pueden desactivar su propia cuenta.
+    """
+    Deactivate current user's account.
+    
+    Deactivates the authenticated user's account.
+    Admin users cannot deactivate their own accounts.
+    
+    Requires authentication.
     """
         
     # Si es admin, no permitir desactivar su cuenta
@@ -241,8 +299,14 @@ def deactivate_user(
     user_id: int,
     current_user: User = Depends(get_current_admin_user),
 ) -> Any:
-    """Desactiva la cuenta de un usuario. Solo para administradores.
-    Los usuarios normales deben usar el endpoint /me/deactivate para desactivar su propia cuenta.
+    """
+    Deactivate user by ID.
+    
+    Deactivates the specified user's account.
+    Regular users should use /me/deactivate endpoint.
+    Admin users cannot deactivate their own accounts.
+    
+    Requires admin role authentication.
     """
     # Si el administrador está tratando de desactivar su propia cuenta
     if str(current_user.id) == str(user_id):

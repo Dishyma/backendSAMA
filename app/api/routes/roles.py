@@ -16,7 +16,10 @@ def get_all_roles(
     current_user: UserModel = Depends(get_current_user),
 ) -> Any:
     """
-    Obtiene todos los roles disponibles en el sistema.
+    Get all available roles in the system.
+    
+    Returns a list of all roles that can be assigned to users.
+    Requires authentication but accessible to all authenticated users.
     """
     return role_service.get_all_roles(db)
 
@@ -25,7 +28,10 @@ def get_my_roles(
     current_user: UserModel = Depends(get_current_user),
 ) -> Any:
     """
-    Obtiene los roles del usuario autenticado.
+    Get roles for the authenticated user.
+    
+    Returns a list of roles currently assigned to the authenticated user.
+    Requires authentication.
     """
     # Convertir los objetos Role a diccionarios compatibles con el schema
     result = []
@@ -52,8 +58,11 @@ def add_role_to_user(
     current_user: UserModel = Depends(get_current_admin_user),
 ) -> Any:
     """
-    Agrega un rol a un usuario.
-    Solo administradores pueden asignar roles.
+    Add a role to a specific user.
+    
+    Assigns a new role to the specified user.
+    Requires admin role authentication.
+    The role must exist in the system.
     """
     # Usando el decorador get_current_admin_user ya no necesitamos verificar manualmente
     
@@ -82,8 +91,11 @@ def remove_role_from_user(
     current_user: UserModel = Depends(get_current_admin_user),
 ) -> Any:
     """
-    Elimina un rol de un usuario.
-    Solo administradores pueden quitar roles.
+    Remove a role from a specific user.
+    
+    Removes an assigned role from the specified user.
+    Requires admin role authentication.
+    The role must be currently assigned to the user.
     """
     # Usando el decorador get_current_admin_user ya no necesitamos verificar manualmente
     
@@ -111,10 +123,15 @@ def add_role_to_me(
     current_user: UserModel = Depends(get_current_user),
 ) -> Any:
     """
-    Permite a un usuario agregar el rol de profesor o estudiante a sí mismo.
-    - Cualquier usuario puede agregarse el rol de estudiante
-    - Cualquier usuario puede agregarse el rol de profesor
-    - No se permite agregar otros roles (como admin)
+    Add a role to the authenticated user.
+    
+    Allows users to add teacher or student roles to themselves.
+    Restrictions:
+    - Only teacher or student roles can be self-assigned
+    - Admin roles cannot be self-assigned
+    - User must be active to add roles
+    
+    Requires authentication.
     """
     # Verificar si el usuario está activo
     if not current_user.is_active:

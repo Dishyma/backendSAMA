@@ -24,7 +24,15 @@ def get_classes(
     class_type: Optional[str] = None,
 ):
     """
-    Get all classes with optional filters
+    Get a paginated list of all classes with optional filters.
+    
+    Filters available:
+    - category: Filter by class category
+    - teacher_id: Filter by specific teacher
+    - price_min/price_max: Filter by price range
+    - class_type: Filter by type of class
+    
+    This endpoint is publicly accessible.
     """
     filters = {
         "category": category,
@@ -44,7 +52,10 @@ def get_teacher_classes(
     current_user: User = Depends(get_current_user)
 ):
     """
-    Get all classes for a specific teacher
+    Get all classes taught by a specific teacher.
+    
+    Returns a paginated list of classes for the specified teacher.
+    This endpoint requires authentication but is accessible to all authenticated users.
     """
     filters = {"teacher_id": teacher_id}
     return class_service.get_classes(db, skip, limit, filters)
@@ -57,7 +68,10 @@ def get_my_classes(
     current_user: User = Depends(get_current_user)
 ):
     """
-    Get all classes for the current user (as a teacher)
+    Get all classes for the authenticated teacher.
+    
+    Returns a paginated list of all classes where the current user is the teacher.
+    Requires teacher role authentication.
     """
     # Check if user has teacher role
     has_teacher_role = any(role.name == "teacher" for role in current_user.roles)
@@ -75,7 +89,11 @@ def get_my_booked_classes(
     current_user: User = Depends(get_current_user)
 ):
     """
-    Obtiene todas las clases con sus slots reservados por el usuario actual (como estudiante)
+    Get all classes with booked slots for the current student.
+    
+    Returns a list of classes where the authenticated user has booked slots,
+    including details about the booked slots.
+    Requires student role authentication.
     """
     return class_service.get_classes_with_booked_slots_by_student(db, current_user.id, skip, limit)
 
@@ -89,7 +107,11 @@ def search_classes_by_location(
     limit: int = 100
 ):
     """
-    Search for classes within a certain radius of a location
+    Search for classes near a specific location.
+    
+    Returns classes within the specified radius (in kilometers) of the given coordinates.
+    This endpoint is publicly accessible.
+    Default radius is 10km if not specified.
     """
     return class_service.search_classes_by_location(db, latitude, longitude, radius, skip, limit)
 
@@ -100,7 +122,10 @@ def get_class(
     current_user: User = Depends(get_current_user)
 ):
     """
-    Get a specific class by ID, including its slots
+    Get detailed information about a specific class.
+    
+    Returns complete class information including available slots.
+    This endpoint requires authentication but is accessible to all authenticated users.
     """
     db_class = class_service.get_class_with_slots(db, class_id)
     if not db_class:
@@ -114,7 +139,11 @@ def create_class(
     current_user: User = Depends(get_current_user)
 ):
     """
-    Create a new class (teacher only)
+    Create a new class.
+    
+    Creates a new class with the provided details.
+    Requires teacher role authentication.
+    The authenticated user will be set as the teacher of the class.
     """
     # Check if user has teacher role
     has_teacher_role = any(role.name == "teacher" for role in current_user.roles)
@@ -185,7 +214,11 @@ def get_class_slots(
     current_user: User = Depends(get_current_user)
 ):
     """
-    Get all slots for a specific class
+    Get all slots for a specific class.
+    
+    Returns a list of all slots associated with the class.
+    Optional parameter to filter only available slots.
+    This endpoint requires authentication but is accessible to all authenticated users.
     """
     # Check if class exists
     db_class = class_service.get_class(db, class_id)
@@ -202,7 +235,10 @@ def get_class_slot(
     current_user: User = Depends(get_current_user)
 ):
     """
-    Get a specific slot by ID
+    Get detailed information about a specific class slot.
+    
+    Returns complete information about a specific slot of a class.
+    This endpoint requires authentication but is accessible to all authenticated users.
     """
     # Check if class exists
     db_class = class_service.get_class(db, class_id)
@@ -224,7 +260,10 @@ def create_class_slot(
     current_user: User = Depends(get_current_user)
 ):
     """
-    Create a new slot for a class (teacher only, must be the owner)
+    Create a new slot for a class.
+    
+    Creates a new time slot for an existing class.
+    Requires teacher role authentication and must be the owner of the class.
     """
     # Check if class exists and user is the owner
     db_class = class_service.get_class(db, class_id)
@@ -247,14 +286,19 @@ def create_class_slots_bulk(
     current_user: User = Depends(get_current_user)
 ):
     """
-    Create multiple slots at once for a class (teacher only, must be the owner)
-    The request body should contain a list of slots with start_time and end_time for each one.
-    Example:
+    Create multiple slots at once for a class.
+
+    Bulk creation of time slots for an existing class.
+    Requires teacher role authentication and must be the owner of the class.
+
+    Request body format:
     {
-       "slots": [
-         {"start_time": "2025-05-01T10:00:00", "end_time": "2025-05-01T11:00:00"},
-         {"start_time": "2025-06-01T10:00:00", "end_time": "2025-06-01T11:00:00"}
-       ]
+        "slots": [
+            {
+                "start_time": "2023-05-01T10:00:00",
+                "end_time": "2023-05-01T11:00:00"
+            }
+        ]
     }
     """
     # Check if class exists and user is the owner
@@ -281,7 +325,10 @@ def update_class_slot(
     current_user: User = Depends(get_current_user)
 ):
     """
-    Update a slot (teacher only, must be the owner of the class)
+    Update a class slot.
+    
+    Modify the details of an existing class slot.
+    Requires teacher role authentication and must be the owner of the class.
     """
     # Check if class exists and user is the owner
     db_class = class_service.get_class(db, class_id)
@@ -313,7 +360,11 @@ def delete_class_slot(
     current_user: User = Depends(get_current_user)
 ):
     """
-    Delete a slot (teacher only, must be the owner of the class)
+    Delete a class slot.
+    
+    Remove an existing slot from a class.
+    Requires teacher role authentication and must be the owner of the class,
+    or admin role authentication.
     """
     # Check if class exists and user is the owner
     db_class = class_service.get_class(db, class_id)
@@ -345,8 +396,15 @@ async def upload_class_images(
     current_user: User = Depends(get_current_user)
 ):
     """
-    Sube imágenes para una clase (máximo 5 imágenes)
-    Solo el profesor propietario de la clase puede subir imágenes
+    Upload images for a class.
+    
+    Upload up to 5 images for a class. Images will be stored in Firebase storage.
+    Requires teacher role authentication and must be the owner of the class,
+    or admin role authentication.
+    
+    Restrictions:
+    - Maximum 5 images per class (including existing ones)
+    - Only image files are allowed (JPEG, PNG, etc.)
     """
     # Verificar que la clase exista y el usuario sea el propietario
     db_class = class_service.get_class(db, class_id)

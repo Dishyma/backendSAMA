@@ -10,7 +10,13 @@ router = APIRouter()
 @router.get("/verify-email/{token}")
 async def verify_email(token: str, db: Session = Depends(get_db)):
     """
-    Verifica el email del usuario usando el token enviado
+    Verify user's email address.
+    
+    Validates the email verification token and activates the user account.
+    The token must be valid and not expired.
+    The user must exist and not be already verified.
+    
+    No authentication required.
     """
     email = verify_email_token(token)
     if not email:
@@ -38,7 +44,12 @@ async def verify_email(token: str, db: Session = Depends(get_db)):
 @router.post("/resend-verification/{email}")
 async def resend_verification(email: str, db: Session = Depends(get_db)):
     """
-    Reenvía el correo de verificación
+    Resend email verification.
+    
+    Sends a new verification email to the specified address.
+    The user must exist and not be already verified.
+    
+    No authentication required.
     """
     user = users_repository.get_user_by_email(db, email)
     if not user:
