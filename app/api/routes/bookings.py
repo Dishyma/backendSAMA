@@ -19,7 +19,10 @@ def get_bookings(
     current_user: User = Depends(get_current_user)
 ):
     """
-    Get all bookings (admin only)
+    Get all bookings.
+    
+    This endpoint is restricted to admin users only. Returns a paginated list of all bookings in the system.
+    Requires admin role authentication.
     """
     # Check if user is admin
     is_admin = any(role.name == "admin" for role in current_user.roles)
@@ -35,7 +38,11 @@ def get_my_bookings(
     current_user: User = Depends(get_current_user)
 ):
     """
-    Get all bookings for the current user (as a student)
+    Get all bookings for the authenticated student.
+    
+    Returns a list of bookings made by the current authenticated user.
+    Optional filtering by booking status is available.
+    Requires student role authentication.
     """
     return booking_service.get_student_bookings(db, current_user.id, status)
 
@@ -46,7 +53,11 @@ def get_my_class_bookings(
     current_user: User = Depends(get_current_user)
 ):
     """
-    Get all bookings for classes taught by the current user (as a teacher)
+    Get all bookings for classes taught by the authenticated teacher.
+    
+    Returns a list of bookings for all classes where the current user is the teacher.
+    Optional filtering by booking status is available.
+    Requires teacher role authentication.
     """
     # Check if user has teacher role
     has_teacher_role = any(role.name == "teacher" for role in current_user.roles)
@@ -62,7 +73,13 @@ def get_booking(
     current_user: User = Depends(get_current_user)
 ):
     """
-    Get a specific booking by ID
+    Get detailed information about a specific booking.
+    
+    Returns detailed information about a booking, including related class and slot details.
+    Access is restricted to:
+    - The student who made the booking
+    - The teacher of the class
+    - Admin users
     """
     booking = booking_service.get_booking_with_details(db, booking_id)
     if not booking:
@@ -89,7 +106,11 @@ def create_booking(
     current_user: User = Depends(get_current_user)
 ):
     """
-    Create a new booking
+    Create a new class booking.
+    
+    Creates a new booking for a specific class slot.
+    Only students can create bookings.
+    The slot must exist and be available for booking.
     """
     # Check if user has student role
     has_student_role = any(role.name == "student" for role in current_user.roles)
@@ -110,7 +131,12 @@ def update_booking(
     current_user: User = Depends(get_current_user)
 ):
     """
-    Update a booking status
+    Update the status of an existing booking.
+    
+    Access restrictions:
+    - Students can only cancel their own bookings
+    - Teachers can update bookings for their classes
+    - Admins can update any booking
     """
     # Get the booking
     booking = booking_service.get_booking(db, booking_id)
@@ -149,7 +175,12 @@ def delete_booking(
     current_user: User = Depends(get_current_user)
 ):
     """
-    Delete a booking
+    Delete an existing booking.
+    
+    Access restrictions:
+    - Students can only delete their own bookings
+    - Teachers can delete bookings for their classes
+    - Admins can delete any booking
     """
     # Get the booking
     booking = booking_service.get_booking(db, booking_id)
