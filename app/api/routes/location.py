@@ -239,3 +239,28 @@ def geocode_address(
         raise e
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.get("/reverse-geocode", response_model=GeocodingResult)
+def reverse_geocode(
+    latitude: float = Query(..., title="Latitud", description="Latitud del punto a convertir en dirección"),
+    longitude: float = Query(..., title="Longitud", description="Longitud del punto a convertir en dirección"),
+    current_user: User = Depends(get_current_user),
+):
+    """
+    Convert geographic coordinates into an address.
+    
+    Returns the address corresponding to the given latitude and longitude.
+    This endpoint can be used to obtain the address of a specific location on the map.
+    
+    Requires authentication but accessible to all authenticated users.
+    """
+    try:
+        result = location_service.reverse_geocode(latitude, longitude)
+        if not result:
+            raise HTTPException(status_code=404, detail="No se pudo obtener la dirección para las coordenadas proporcionadas")
+        return result
+    except HTTPException as e:
+        raise e
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))

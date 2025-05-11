@@ -21,7 +21,7 @@ class BookingUpdate(BaseModel):
 
 # Schema for booking response
 class Booking(BookingBase):
-    id: int
+    id: int  # This is the booking ID
     student_id: int
     created_at: datetime
     updated_at: datetime

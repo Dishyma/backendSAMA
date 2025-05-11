@@ -168,6 +168,13 @@ class LocationService:
         if location_data:
             return GeocodingResult(**location_data)
         return None
+    
+    def reverse_geocode(self, latitude: float, longitude: float) -> Optional[GeocodingResult]:
+        """Geocodificación inversa: convierte coordenadas en una dirección"""
+        location_data = self.maps_service.reverse_geocode(latitude, longitude)
+        if location_data:
+            return GeocodingResult(**location_data)
+        return None
 
 
 location_service = LocationService()

@@ -187,3 +187,69 @@ class GoogleMapsService:
             logger.error(f"Error al calcular distancia: {e}")
         
         return None
+    
+    def reverse_geocode(self, latitude: float, longitude: float) -> Optional[Dict[str, Any]]:
+        """
+        Convert geographic coordinates (latitude and longitude) to an address
+        """
+        if not self.api_key:
+            logger.info(f"Modo simulado: Geocodificación inversa para: {latitude}, {longitude}")
+            # Devolver datos simulados basados en las coordenadas
+            # Esto es solo para desarrollo, en producción necesitarás la API key
+            
+            # Direcciones simuladas para algunas coordenadas comunes
+            mock_addresses = {
+                # Bogotá
+                "4.711,-74.0721": "Bogotá, Colombia",
+                # Medellín
+                "6.2476,-75.5658": "Medellín, Antioquia, Colombia",
+                # Cali
+                "3.4516,-76.532": "Cali, Valle del Cauca, Colombia",
+                # Barranquilla
+                "10.9639,-74.7964": "Barranquilla, Atlántico, Colombia",
+                # Cartagena
+                "10.3932,-75.4832": "Cartagena, Bolívar, Colombia"
+            }
+            
+            # Redondear coordenadas para comparación
+            rounded_lat = round(latitude, 4)
+            rounded_lng = round(longitude, 4)
+            coord_key = f"{rounded_lat},{rounded_lng}"
+            
+            if coord_key in mock_addresses:
+                formatted_address = mock_addresses[coord_key]
+            else:
+                # Si no hay coincidencia, usar una dirección genérica
+                formatted_address = f"Dirección simulada para {latitude}, {longitude}"
+            
+            return {
+                "address": formatted_address,
+                "latitude": latitude,
+                "longitude": longitude,
+                "place_id": f"mock-place-id-{coord_key}"
+            }
+            
+        url = f"{self.base_url}/geocode/json"
+        params = {
+            "latlng": f"{latitude},{longitude}",
+            "key": self.api_key
+        }
+        
+        try:
+            response = requests.get(url, params=params)
+            data = response.json()
+            
+            if data["status"] == "OK" and data["results"]:
+                result = data["results"][0]
+                place_id = result.get("place_id")
+                
+                return {
+                    "address": result["formatted_address"],
+                    "latitude": latitude,
+                    "longitude": longitude,
+                    "place_id": place_id
+                }
+        except Exception as e:
+            logger.error(f"Error en geocodificación inversa: {e}")
+        
+        return None
