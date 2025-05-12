@@ -158,12 +158,15 @@ class ClassRepository:
     def get_classes_with_booked_slots_by_student(db: Session, student_id: int, skip: int = 0, limit: int = 100) -> List[Dict]:
         # Obtener clases con slots reservados por el estudiante
         # Usamos distinct para evitar duplicados si un estudiante tiene múltiples reservas en la misma clase
+        # Solo incluimos reservas confirmadas (no canceladas)
+        from app.models.booking_status import BookingStatus
         classes_query = db.query(Class).distinct().join(
             ClassSlot, Class.id == ClassSlot.class_id
         ).join(
             Booking, ClassSlot.id == Booking.slot_id
         ).filter(
-            Booking.student_id == student_id
+            Booking.student_id == student_id,
+            Booking.status == BookingStatus.CONFIRMED  # Solo reservas confirmadas
         ).options(
             joinedload(Class.teacher)
         ).offset(skip).limit(limit)
@@ -173,13 +176,33 @@ class ClassRepository:
         # Para cada clase, obtener los slots reservados por el estudiante
         result = []
         for class_obj in classes:
-            # Obtener los slots reservados por el estudiante para esta clase
-            booked_slots = db.query(ClassSlot).join(
-                Booking, ClassSlot.id == Booking.slot_id
+            # Obtener los slots reservados por el estudiante para esta clase junto con la información de la reserva
+            # Solo incluimos reservas confirmadas (no canceladas)
+            from app.models.booking_status import BookingStatus
+            bookings_with_slots = db.query(Booking, ClassSlot).join(
+                ClassSlot, Booking.slot_id == ClassSlot.id
             ).filter(
                 ClassSlot.class_id == class_obj.id,
-                Booking.student_id == student_id
+                Booking.student_id == student_id,
+                Booking.status == BookingStatus.CONFIRMED  # Solo reservas confirmadas
             ).all()
+            
+            # Transformar los slots y añadir la información de booking
+            booked_slots = []
+            for booking, slot in bookings_with_slots:
+                # Convertir el slot a diccionario para poder añadir el ID de la reserva
+                slot_dict = {
+                    "id": slot.id,
+                    "class_id": slot.class_id,
+                    "start_time": slot.start_time,
+                    "end_time": slot.end_time,
+                    "is_available": slot.is_available,
+                    "calendar_event_id": slot.calendar_event_id,
+                    "created_at": slot.created_at,
+                    "updated_at": slot.updated_at,
+                    "booking_id": booking.id  # Añadimos el ID de la reserva
+                }
+                booked_slots.append(slot_dict)
             
             # Crear una copia de la clase con solo los slots reservados
             class_dict = {

@@ -5,6 +5,7 @@ from datetime import datetime
 from app.repositories.booking_repository import BookingRepository
 from app.repositories.class_repository import ClassRepository
 from app.schemas.booking_schema import BookingCreate, BookingUpdate
+from app.models.user import User
 from app.models.booking_status import BookingStatus
 from app.services.google_calendar_service import GoogleCalendarService
 
@@ -58,7 +59,7 @@ class BookingService:
             # If booking is cancelled, update calendar event
             if booking_data.status == BookingStatus.CANCELLED and slot and slot.calendar_event_id:
                 # Get student details
-                student = db.query("User").filter_by(id=db_booking.student_id).first()
+                student = db.query(User).filter_by(id=db_booking.student_id).first()
                 
                 if student and student.email:
                     # Get current event

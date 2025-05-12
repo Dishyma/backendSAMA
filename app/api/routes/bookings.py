@@ -5,6 +5,8 @@ from sqlalchemy.orm import Session
 from app.api.deps import get_db, get_current_user
 from app.models.user import User
 from app.models.booking_status import BookingStatus
+from app.models.class_slot import ClassSlot
+from app.models.class_model import Class
 from app.schemas.booking_schema import Booking, BookingCreate, BookingUpdate, BookingWithDetails
 from app.services.booking_service import BookingService
 
@@ -153,9 +155,9 @@ def update_booking(
     
     # Check if user is the teacher of the class
     is_teacher = False
-    slot = db.query("ClassSlot").filter_by(id=booking.slot_id).first()
+    slot = db.query(ClassSlot).filter_by(id=booking.slot_id).first()
     if slot:
-        class_obj = db.query("Class").filter_by(id=slot.class_id).first()
+        class_obj = db.query(Class).filter_by(id=slot.class_id).first()
         if class_obj and class_obj.teacher_id == current_user.id:
             is_teacher = True
     
@@ -193,9 +195,9 @@ def delete_booking(
     
     # Check if user is the teacher of the class
     is_teacher = False
-    slot = db.query("ClassSlot").filter_by(id=booking.slot_id).first()
+    slot = db.query(ClassSlot).filter_by(id=booking.slot_id).first()
     if slot:
-        class_obj = db.query("Class").filter_by(id=slot.class_id).first()
+        class_obj = db.query(Class).filter_by(id=slot.class_id).first()
         if class_obj and class_obj.teacher_id == current_user.id:
             is_teacher = True
     

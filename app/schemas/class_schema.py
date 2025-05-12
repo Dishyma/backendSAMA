@@ -40,6 +40,7 @@ class ClassSlot(ClassSlotBase):
     calendar_event_id: Optional[str] = None
     created_at: datetime
     updated_at: datetime
+    booking_id: Optional[int] = None  # Added booking_id field
 
     class Config:
         from_attributes = True
