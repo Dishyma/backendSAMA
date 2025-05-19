@@ -18,6 +18,7 @@ class BookingCreate(BookingBase):
 # Schema for updating a booking
 class BookingUpdate(BaseModel):
     status: Optional[BookingStatus] = None
+    cancelled_by: Optional[str] = None  # 'student' o 'teacher'
 
 # Schema for booking response
 class Booking(BookingBase):

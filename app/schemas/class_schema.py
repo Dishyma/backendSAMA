@@ -145,6 +145,8 @@ class Class(ClassBase):
     updated_at: datetime
     teacher: Optional[TeacherPublicInfo] = None
     slots: List[ClassSlot] = []
+    average_rating: Optional[float] = 0.0  # Calificación promedio (1-5 estrellas)
+    total_reviews: Optional[int] = 0       # Total de reviews recibidas
 
     class Config:
         from_attributes = True

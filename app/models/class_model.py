@@ -39,3 +39,4 @@ class Class(Base):
     # Relationships
     teacher = relationship("User", back_populates="classes")
     slots = relationship("ClassSlot", back_populates="class_obj", cascade="all, delete-orphan")
+    reviews = relationship("Review", back_populates="class_obj", cascade="all, delete-orphan")
