@@ -12,6 +12,8 @@ from app.api.routes.location import router as location_router
 from app.api.routes.roles import router as roles_router
 from app.api.routes.classes import router as classes_router
 from app.api.routes.bookings import router as bookings_router
+from app.api.routes.reviews import router as reviews_router
+from app.api.routes.chat import router as chat_router
 
 # Incluir los routers
 router.include_router(auth_router, prefix=f"{settings.API_V1_STR}/auth", tags=["Authentication"])
@@ -21,3 +23,5 @@ router.include_router(location_router, prefix=f"{settings.API_V1_STR}/location",
 router.include_router(roles_router, prefix=f"{settings.API_V1_STR}/roles", tags=["Roles"])
 router.include_router(classes_router, prefix=f"{settings.API_V1_STR}/classes", tags=["Classes"])
 router.include_router(bookings_router, prefix=f"{settings.API_V1_STR}/bookings", tags=["Bookings"])
+router.include_router(reviews_router, prefix=f"{settings.API_V1_STR}/reviews", tags=["Reviews"])
+router.include_router(chat_router, prefix=f"{settings.API_V1_STR}/chat", tags=["Chat"])

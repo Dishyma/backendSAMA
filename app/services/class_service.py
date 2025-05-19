@@ -3,6 +3,7 @@ from sqlalchemy.orm import Session
 from datetime import datetime
 
 from app.repositories.class_repository import ClassRepository
+from app.repositories.review_repository import ReviewRepository
 from app.schemas.class_schema import ClassCreate, ClassUpdate, ClassSlotBase, ClassSlotCreate, ClassSlotUpdate, GoogleMapsLocation
 from app.services.google_maps_service import GoogleMapsService
 from app.services.google_calendar_service import GoogleCalendarService
@@ -12,15 +13,37 @@ class ClassService:
         self.class_repository = ClassRepository()
         self.maps_service = GoogleMapsService()
         self.calendar_service = GoogleCalendarService()
+        self.review_repository = ReviewRepository()
         
     def get_classes(self, db: Session, skip: int = 0, limit: int = 100, filters: Dict[str, Any] = None) -> List:
-        return self.class_repository.get_classes(db, skip, limit, filters)
+        classes = self.class_repository.get_classes(db, skip, limit, filters)
+        
+        # Agregar información de reviews a cada clase
+        for class_obj in classes:
+            class_obj.average_rating = self.review_repository.get_class_average_rating(db, class_obj.id)
+            class_obj.total_reviews = self.review_repository.get_class_review_count(db, class_obj.id)
+            
+        return classes
         
     def get_class(self, db: Session, class_id: int) -> Optional[Any]:
-        return self.class_repository.get_class(db, class_id)
+        class_obj = self.class_repository.get_class(db, class_id)
+        
+        if class_obj:
+            # Agregar información de reviews a la clase
+            class_obj.average_rating = self.review_repository.get_class_average_rating(db, class_id)
+            class_obj.total_reviews = self.review_repository.get_class_review_count(db, class_id)
+            
+        return class_obj
         
     def get_class_with_slots(self, db: Session, class_id: int) -> Optional[Any]:
-        return self.class_repository.get_class_with_slots(db, class_id)
+        class_obj = self.class_repository.get_class_with_slots(db, class_id)
+        
+        if class_obj:
+            # Agregar información de reviews a la clase
+            class_obj.average_rating = self.review_repository.get_class_average_rating(db, class_id)
+            class_obj.total_reviews = self.review_repository.get_class_review_count(db, class_id)
+            
+        return class_obj
         
     def create_class(self, db: Session, class_data: ClassCreate, teacher_id: int) -> Any:
         # Solo geocodificar si se proporciona una ubicación pero no coordenadas
@@ -215,4 +238,13 @@ class ClassService:
         """
         Obtiene todas las clases con sus slots reservados por un estudiante específico
         """
-        return self.class_repository.get_classes_with_booked_slots_by_student(db, student_id, skip, limit)
+        classes_with_slots = self.class_repository.get_classes_with_booked_slots_by_student(db, student_id, skip, limit)
+        
+        # Agregar información de reviews a cada clase
+        for class_with_slots in classes_with_slots:
+            if 'class_obj' in class_with_slots and class_with_slots['class_obj']:
+                class_obj = class_with_slots['class_obj']
+                class_obj.average_rating = self.review_repository.get_class_average_rating(db, class_obj.id)
+                class_obj.total_reviews = self.review_repository.get_class_review_count(db, class_obj.id)
+        
+        return classes_with_slots
