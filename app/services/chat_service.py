@@ -187,7 +187,7 @@ class ChatService:
         # Consulta principal para obtener los chats del usuario con el último mensaje
         query = db.query(
             Chat,
-            last_messages
+            last_messages.c.id.label('last_message_id')
         ).outerjoin(
             last_messages,
             Chat.id == last_messages.c.chat_id
@@ -198,7 +198,9 @@ class ChatService:
         ).offset(skip).limit(limit)
         
         results = []
-        for chat, last_message_row in query.all():
+        for row in query.all():
+            chat = row[0]  # El objeto Chat
+            last_message_id = row[1]  # El ID del último mensaje (puede ser None)
             # Contar mensajes no leídos
             unread_count = db.query(func.count(ChatMessage.id)).filter(
                 ChatMessage.chat_id == chat.id,
@@ -206,11 +208,11 @@ class ChatService:
                 ChatMessage.read == False
             ).scalar()
             
-            # Convertir la fila de último mensaje a objeto ChatMessage si existe
+            # Obtener el último mensaje si existe un ID
             last_message = None
-            if last_message_row:
+            if last_message_id:
                 last_message = db.query(ChatMessage).filter(
-                    ChatMessage.id == last_message_row.id
+                    ChatMessage.id == last_message_id
                 ).first()
             
             results.append((chat, last_message, unread_count))

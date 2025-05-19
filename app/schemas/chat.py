@@ -22,7 +22,8 @@ class ChatMessageInDB(ChatMessageBase):
     updated_at: datetime
 
     class Config:
-        orm_mode = True
+        from_attributes = True
+        orm_mode = True  # Para compatibilidad con versiones anteriores
 
 # Esquemas para Chat
 class ChatBase(BaseModel):
@@ -43,7 +44,8 @@ class ChatInDB(ChatBase):
     updated_at: datetime
 
     class Config:
-        orm_mode = True
+        from_attributes = True
+        orm_mode = True  # Para compatibilidad con versiones anteriores
 
 # Esquema para respuesta de chat con información de participantes
 class UserInfo(BaseModel):
@@ -53,13 +55,15 @@ class UserInfo(BaseModel):
     profile_picture: Optional[str] = None
 
     class Config:
-        orm_mode = True
+        from_attributes = True
+        orm_mode = True  # Para compatibilidad con versiones anteriores
 
 class ChatMessage(ChatMessageInDB):
     sender: UserInfo
 
     class Config:
-        orm_mode = True
+        from_attributes = True
+        orm_mode = True  # Para compatibilidad con versiones anteriores
 
 class Chat(ChatInDB):
     participants: List[UserInfo]
@@ -67,7 +71,8 @@ class Chat(ChatInDB):
     unread_count: Optional[int] = 0
 
     class Config:
-        orm_mode = True
+        from_attributes = True
+        orm_mode = True  # Para compatibilidad con versiones anteriores
 
 # Esquema para WebSocket
 class WebSocketMessage(BaseModel):

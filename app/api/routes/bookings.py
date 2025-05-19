@@ -13,6 +13,32 @@ from app.services.booking_service import BookingService
 router = APIRouter()
 booking_service = BookingService()
 
+@router.get("/teacher-stats", response_model=dict)
+def get_teacher_stats(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    """
+    Obtener estadísticas para el profesor autenticado.
+    
+    Devuelve estadísticas sobre las clases del profesor, incluyendo:
+    - Número total de estudiantes únicos
+    - Número total de clases
+    - Número total de reservas
+    - Número de reservas por estado
+    
+    Requiere autenticación con rol de profesor.
+    """
+    # Verificar si el usuario tiene rol de profesor
+    has_teacher_role = any(role.name == "teacher" for role in current_user.roles)
+    if not has_teacher_role:
+        raise HTTPException(status_code=403, detail="Solo los profesores pueden ver sus estadísticas")
+    
+    # Obtener estadísticas del servicio
+    stats = booking_service.get_teacher_statistics(db, current_user.id)
+    
+    return stats
+
 @router.get("/", response_model=List[Booking])
 def get_bookings(
     db: Session = Depends(get_db),
@@ -164,6 +190,13 @@ def update_booking(
     if not (is_admin or is_student or is_teacher):
         raise HTTPException(status_code=403, detail="You are not authorized to update this booking")
     
+    # Establecer quién canceló la reserva para las notificaciones por correo
+    if booking_data.status == BookingStatus.CANCELLED:
+        if is_student:
+            booking_data.cancelled_by = "student"
+        elif is_teacher:
+            booking_data.cancelled_by = "teacher"
+    
     updated_booking = booking_service.update_booking(db, booking_id, booking_data)
     if not updated_booking:
         raise HTTPException(status_code=404, detail="Booking not found")
@@ -204,7 +237,14 @@ def delete_booking(
     if not (is_admin or is_student or is_teacher):
         raise HTTPException(status_code=403, detail="You are not authorized to delete this booking")
     
-    result = booking_service.delete_booking(db, booking_id)
+    # Determinar quién está cancelando la reserva para las notificaciones por correo
+    cancelled_by = None
+    if is_student:
+        cancelled_by = "student"
+    elif is_teacher:
+        cancelled_by = "teacher"
+    
+    result = booking_service.delete_booking(db, booking_id, cancelled_by)
     if not result:
         raise HTTPException(status_code=404, detail="Booking not found")
     

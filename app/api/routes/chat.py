@@ -7,6 +7,7 @@ import uuid
 from app.core.database import get_db
 from app.core.decorators import get_current_user
 from app.models.user import User
+from app.models.chat import ChatMessage as ChatMessageModel
 from app.schemas.chat import ChatCreate, ChatUpdate, Chat, ChatMessage, ChatMessageCreate, WebSocketMessage
 from app.services.chat_service import chat_service, manager
 
@@ -53,10 +54,10 @@ def create_chat(
         result.last_message = ChatMessage.from_orm(messages[0])
     
     # Contar mensajes no leídos para el usuario actual
-    unread_count = db.query(ChatMessage).filter(
-        ChatMessage.chat_id == chat.id,
-        ChatMessage.sender_id != current_user.id,
-        ChatMessage.read == False
+    unread_count = db.query(ChatMessageModel).filter(
+        ChatMessageModel.chat_id == chat.id,
+        ChatMessageModel.sender_id != current_user.id,
+        ChatMessageModel.read == False
     ).count()
     result.unread_count = unread_count
     
@@ -141,10 +142,10 @@ def get_chat(
         result.last_message = ChatMessage.from_orm(messages[0])
     
     # Contar mensajes no leídos
-    unread_count = db.query(ChatMessage).filter(
-        ChatMessage.chat_id == chat.id,
-        ChatMessage.sender_id != current_user.id,
-        ChatMessage.read == False
+    unread_count = db.query(ChatMessageModel).filter(
+        ChatMessageModel.chat_id == chat.id,
+        ChatMessageModel.sender_id != current_user.id,
+        ChatMessageModel.read == False
     ).count()
     result.unread_count = unread_count
     
